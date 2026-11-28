@@ -71,6 +71,48 @@ const SEARCH_FILLER_WORDS = new Set([
   'with',
 ]);
 
+const RESTAURANT_WORDS = /\b(restaurant|restaurants|menu|menus|food|dish|dishes|meal|dinner|lunch|breakfast|takeout|take-out|burger|burgers|pizza)\b/;
+// Words that say what kind of place or how to shop, not what the item is. They never go into the keyword query.
+const DIRECT_SEARCH_NOISE = new Set([
+  'restaurant', 'restaurants', 'menu', 'menus', 'food', 'dish', 'dishes', 'meal', 'meals', 'dinner', 'lunch',
+  'breakfast', 'takeout', 'take', 'out', 'eat', 'hungry', 'shop', 'shops', 'shopping', 'store', 'stores',
+  'clothing', 'clothes', 'something', 'anything', 'any', 'nice', 'good', 'best', 'cheap', 'new', 'under',
+  'below', 'over', 'above', 'less', 'more', 'than', 'around', 'about', 'near', 'nearby', 'here', 'in', 'on',
+  'at', 'of', 'my', 'is', 'are', 'do', 'you', 'have', 'sell', 'there', 'what', 'which', 'where', 'who',
+  'that', 'this', 'it', 'like', 'would', 'could', 'id', 'im', 'am', 'we', 'us', 'our', 'see', 'search',
+  'browse', 'list', 'today', 'now', 'dollars', 'usd', 'size', 'sizes', 'hello', 'hi', 'hey', 'thanks', 'thank',
+]);
+
+/**
+ * The store search a typed message asks for, worked out without a model. The page uses it when the
+ * assistant cannot answer, so a shopper who types still gets real results from the stores.
+ * Returns null for messages about a cart, payment or an account, and for messages with no item words.
+ */
+export function directDiscoveryRequestForUserText(value: string): MarketplaceDiscoveryRequest | null {
+  const prompt = value.trim();
+  const text = prompt.toLowerCase();
+  if (!text) return null;
+  const routed = discoveryToolForUserText(text);
+  if (!routed && /\b(cart|checkout|pay|payment|shipping|delivery|pickup|address|contact|phone|email|quantity|remove|log ?in|sign ?in|order status|refund|return|returns|policy|help)\b/.test(text)) {
+    return null;
+  }
+  const toolName: MarketplaceDiscoveryToolName = routed
+    || (RESTAURANT_WORDS.test(text) ? 'discoverRestaurantMenus' : 'discoverProducts');
+  const terms = text
+    .replace(/[$€£]\s*\d+(?:[.,]\d+)?/g, ' ')
+    .replace(/\bt[ -]?shirts?\b/g, ' tshirt ')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter((term) => term.length > 1 && !/^\d+$/.test(term)
+      && !SEARCH_FILLER_WORDS.has(term) && !DIRECT_SEARCH_NOISE.has(term))
+    .map((term) => (term === 'tshirt' ? 't-shirt' : term));
+  const query = Array.from(new Set(terms)).slice(0, 4).join(' ').slice(0, MAX_DISCOVERY_TEXT_LENGTH);
+  if (!query && !routed) return null;
+  return { prompt, toolName, input: query ? { query } : {} };
+}
+
 function boundedOptionalText(value: unknown, field: string): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value !== 'string') throw new Error(`${field} must be a string`);

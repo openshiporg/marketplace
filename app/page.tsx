@@ -44,7 +44,7 @@ import { PromptSuggestions } from "@/features/marketplace/components/dual-sideba
 import { useChatThreads } from "@/features/marketplace/hooks/use-chat-threads";
 import { MarketplaceSidebar } from "./_components/marketplace-sidebar";
 import type { StickToBottomContext } from "use-stick-to-bottom";
-import type { MarketplaceDiscoveryRequest } from "@/lib/marketplace-discovery";
+import { directDiscoveryRequestForUserText, type MarketplaceDiscoveryRequest } from "@/lib/marketplace-discovery";
 // Main AI Chat Page Component
 export default function HomePage() {
   const [user] = useState<{ name?: string } | null>(null);
@@ -223,7 +223,7 @@ export default function HomePage() {
     }),
   }), []);
 
-  const { messages, status, error: chatError, regenerate, sendMessage, stop, setMessages } =
+  const { messages, status, error: chatError, regenerate, sendMessage, stop, setMessages, clearError } =
     useChat({
       transport: chatTransport,
       onError: (error) => {
@@ -231,7 +231,9 @@ export default function HomePage() {
       },
     });
 
-  const isLoading = status === 'streaming' || status === 'submitted';
+  const [isSearchingStores, setIsSearchingStores] = useState(false);
+  const directSearchedMessageIdRef = useRef<string | null>(null);
+  const isLoading = status === 'streaming' || status === 'submitted' || isSearchingStores;
   latestMessagesRef.current = messages;
   activeThreadIdRef.current = activeThreadId;
   inputRef.current = input;
@@ -354,60 +356,100 @@ export default function HomePage() {
     }
   };
 
-  const handleSuggestionClick = async ({
-    prompt,
-    toolName,
-    input,
-  }: MarketplaceDiscoveryRequest) => {
+  /** Ask the stores directly, with no model in between. Returns the tool result, or null when it fails. */
+  const callDiscoveryTool = async ({ toolName, input }: MarketplaceDiscoveryRequest) => {
+    const discoverResponse = await fetch('/api/mcp-transport/http', {
+      method: 'POST',
+      headers: buildMarketplaceMcpHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: `${toolName}-${Date.now()}`,
+        method: 'tools/call',
+        params: {
+          name: toolName,
+          arguments: input,
+        },
+      }),
+    });
+    if (!discoverResponse.ok) throw new Error('Discovery request failed');
+
+    const discoverResult = await discoverResponse.json();
+    if (!discoverResult.result || discoverResult.error) {
+      throw new Error('Discovery tool returned no result');
+    }
+    return discoverResult.result;
+  };
+
+  const discoveryMessage = (request: MarketplaceDiscoveryRequest, output: unknown, timestamp: number) => ({
+    id: `msg-${timestamp}`,
+    role: 'assistant',
+    parts: [{
+      type: 'dynamic-tool',
+      toolCallId: `call_${timestamp}`,
+      toolName: request.toolName,
+      input: request.input,
+      state: 'output-available',
+      output,
+    }],
+  } as any);
+
+  const handleSuggestionClick = async (request: MarketplaceDiscoveryRequest) => {
     stop();
     try {
-      const discoverResponse = await fetch('/api/mcp-transport/http', {
-        method: 'POST',
-        headers: buildMarketplaceMcpHeaders(),
-        credentials: 'include',
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: `${toolName}-${Date.now()}`,
-          method: 'tools/call',
-          params: {
-            name: toolName,
-            arguments: input,
-          },
-        }),
-      });
-      if (!discoverResponse.ok) throw new Error('Discovery request failed');
-
-      const discoverResult = await discoverResponse.json();
-      if (!discoverResult.result || discoverResult.error) {
-        throw new Error('Discovery tool returned no result');
-      }
-
+      const output = await callDiscoveryTool(request);
       const timestamp = Date.now();
       setMessages((currentMessages) => [
         ...currentMessages,
         {
           id: `suggestion-${timestamp}`,
           role: 'user',
-          parts: [{ type: 'text', text: prompt }],
+          parts: [{ type: 'text', text: request.prompt }],
         } as any,
-        {
-          id: `msg-${timestamp}`,
-          role: 'assistant',
-          parts: [{
-            type: 'dynamic-tool',
-            toolCallId: `call_${timestamp}`,
-            toolName,
-            input,
-            state: 'output-available',
-            output: discoverResult.result,
-          }],
-        } as any,
+        discoveryMessage(request, output, timestamp),
       ]);
     } catch (error) {
-      console.error(`[handleSuggestionClick] Error calling ${toolName} directly:`, error);
-      sendMessage({ text: prompt });
+      console.error(`[handleSuggestionClick] Error calling ${request.toolName} directly:`, error);
+      sendMessage({ text: request.prompt });
     }
   };
+
+  // When the assistant cannot answer a typed search, search the stores directly so the shopper still
+  // gets results. Messages that are not a search keep the error line and its Try again button.
+  useEffect(() => {
+    if (status !== 'error') return;
+    const lastUserIndex = messages.findLastIndex((message) => message.role === 'user');
+    const lastUser = lastUserIndex >= 0 ? messages[lastUserIndex] : null;
+    if (!lastUser || directSearchedMessageIdRef.current === lastUser.id) return;
+    // A card already answered this message before the failure; leave it alone.
+    if (messages.slice(lastUserIndex + 1).some((message) => (message.parts || []).some((part: any) =>
+      part?.state === 'output-available' && /^discover/.test(String(part?.toolName || ''))))) return;
+    const text = (lastUser.parts || [])
+      .filter((part: any) => part?.type === 'text' && typeof part.text === 'string')
+      .map((part: any) => part.text)
+      .join(' ');
+    const request = directDiscoveryRequestForUserText(text);
+    if (!request) return;
+    directSearchedMessageIdRef.current = lastUser.id;
+    const threadId = activeThreadIdRef.current;
+    setIsSearchingStores(true);
+    void (async () => {
+      try {
+        const output = await callDiscoveryTool(request);
+        if (activeThreadIdRef.current !== threadId) return;
+        clearError();
+        setMessages((currentMessages) => {
+          const index = currentMessages.findIndex((message) => message.id === lastUser.id);
+          if (index < 0) return currentMessages;
+          return [...currentMessages.slice(0, index + 1), discoveryMessage(request, output, Date.now())];
+        });
+      } catch (error) {
+        console.error('[direct store search] failed:', error);
+      } finally {
+        setIsSearchingStores(false);
+      }
+    })();
+  }, [status, messages, clearError, setMessages]);
 
   const handleCartSelect = async (storeName: string, storeId: string) => {
     stop();
@@ -673,7 +715,7 @@ export default function HomePage() {
                           {isLoading && messages.length > 0 && messages[messages.length - 1].role === "user" ? (
                             <LoadingState label="Thinking" variant="Drive" />
                           ) : null}
-                          {status === "error" && chatError ? (
+                          {status === "error" && chatError && !isSearchingStores ? (
                             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-red-tint px-3 py-2 text-[13px] text-red">
                               <span>The assistant could not answer. Nothing was ordered or charged.</span>
                               <Button type="button" variant="outline" size="sm" onClick={() => regenerate()}>Try again</Button>
