@@ -162,7 +162,7 @@ export function FormCard({
                 exit={{ opacity: 0, transition: exit }}
               >
                 <dl className="grid gap-x-4 gap-y-2.5 p-4 text-[0.8125rem] @md:grid-cols-[auto_1fr]">
-                  {data.fields.map((f) => (
+                  {data.fields.filter((f) => f.type !== "password").map((f) => (
                     <div key={f.name} className="contents">
                       <dt className="text-muted-foreground">{f.label}</dt>
                       <dd className="min-w-0 truncate">{display(f, values[f.name])}</dd>

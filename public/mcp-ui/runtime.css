@@ -1621,6 +1621,9 @@
       border-color: var(--border);
     }
   }
+  .self-stretch {
+    align-self: stretch;
+  }
   .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2681,6 +2684,9 @@
   }
   .break-words {
     overflow-wrap: break-word;
+  }
+  .break-all {
+    word-break: break-all;
   }
   .text-clip {
     text-overflow: clip;
@@ -5486,6 +5492,16 @@
       }
     }
   }
+  .pointer-coarse\:top-0\.5 {
+    @media (pointer: coarse) {
+      top: calc(var(--spacing) * 0.5);
+    }
+  }
+  .pointer-coarse\:right-1 {
+    @media (pointer: coarse) {
+      right: calc(var(--spacing) * 1);
+    }
+  }
   .pointer-coarse\:size-11 {
     @media (pointer: coarse) {
       width: calc(var(--spacing) * 11);
@@ -5502,6 +5518,11 @@
       height: calc(var(--spacing) * 11);
     }
   }
+  .pointer-coarse\:h-14 {
+    @media (pointer: coarse) {
+      height: calc(var(--spacing) * 14);
+    }
+  }
   .pointer-coarse\:min-h-11 {
     @media (pointer: coarse) {
       min-height: calc(var(--spacing) * 11);
@@ -5510,6 +5531,16 @@
   .pointer-coarse\:min-w-11 {
     @media (pointer: coarse) {
       min-width: calc(var(--spacing) * 11);
+    }
+  }
+  .pointer-coarse\:px-2 {
+    @media (pointer: coarse) {
+      padding-inline: calc(var(--spacing) * 2);
+    }
+  }
+  .pointer-coarse\:text-\[13px\] {
+    @media (pointer: coarse) {
+      font-size: 13px;
     }
   }
   .\[\&_\.recharts-cartesian-axis-tick_text\]\:fill-muted-foreground {

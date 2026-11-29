@@ -65,7 +65,7 @@ export function ConflictCard({ data }: { data: ConflictData }) {
       void callTool('loginUser', { storeId: data.storeId, email: data.email, message: 'Sign in to continue with your order', cartId: data.cartId, addressData: data.addressData }).catch(() => {});
     } else if (choice === 'different-email') {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setStatus('Enter a valid email address.');
-      setStatus('Updating this source cart…');
+      setStatus('Changing the email…');
       try {
         const response = await callTool('setShippingAddress', { storeId: data.storeId, cartId: data.cartId, ...data.addressData, email: email.trim() });
         const saved = jsonText(response);
@@ -74,25 +74,26 @@ export function ConflictCard({ data }: { data: ConflictData }) {
         } else if (response?.content?.[0]?.resource) {
           setStatus('That email also has an account. Sign in or use another email.');
         } else {
-          setStatus(errorMessage(response, 'The source could not confirm the email change. Please try again or sign in.'));
+          setStatus(errorMessage(response, 'The store could not confirm the email change. Please try again or sign in.'));
         }
       } catch {
-        setStatus('The source could not confirm the email change. Please try again or sign in.');
+        setStatus('The store could not confirm the email change. Please try again or sign in.');
       }
     } else if (choice === 'checkout-store') {
       if (data.checkoutUrl) window.open(data.checkoutUrl, '_blank', 'noopener,noreferrer');
-      else setStatus('The source did not supply a valid checkout link.');
+      else setStatus('The store did not give a checkout link.');
     }
   };
   return (
     <Shell className="max-w-md">
-      <ShellHeader icon={EnvelopeSimple} title="Email already in use" subtitle={`${data.email} already has an account with ${data.storeName}.`} />
+      <ShellHeader icon={EnvelopeSimple} title="Email already in use" subtitle={data.storeName} />
       <Panel>
         <div className="flex flex-col gap-4 p-4">
+          <p className="text-[0.8125rem] text-muted-foreground"><span className="break-all">{data.email}</span> already has an account with this store.</p>
           <RadioGroup label="How to continue" value={choice} onValueChange={(v) => setChoice(v as Choice)}>
             <Radio value="signin" label="Sign in to that account" />
             <Radio value="different-email" label="Use a different email for this order" />
-            <Radio value="checkout-store" label="Continue on the source checkout" />
+            <Radio value="checkout-store" label={`Check out on ${data.storeName} instead`} />
           </RadioGroup>
           {choice === 'different-email' && <TextField label="New email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />}
           {status && <Note tone="neutral">{status}</Note>}
