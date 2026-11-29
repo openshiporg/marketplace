@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { getStoreLogoHue } from "@/lib/store-logo";
+import { getStoreLogoHue, storeLogoDataUri } from "@/lib/store-logo";
 import { Store } from "lucide-react";
 
 interface StoreLogoProps {
@@ -11,12 +11,15 @@ interface StoreLogoProps {
   fallback?: ReactNode;
 }
 
+/** The store's own logo when it has one (shown as an image, so nothing inside the SVG can run), else the fallback icon. */
 export function StoreLogo({
+  logoIcon,
   logoColor,
   className,
   iconClassName,
   fallback,
 }: StoreLogoProps) {
+  const src = storeLogoDataUri(logoIcon);
   return (
     <span
       className={cn(
@@ -27,9 +30,12 @@ export function StoreLogo({
       <span
         aria-hidden="true"
         className={cn("flex items-center justify-center", iconClassName)}
-        style={{ filter: `hue-rotate(${getStoreLogoHue(logoColor)}deg)` }}
+        style={src ? { filter: `hue-rotate(${getStoreLogoHue(logoColor)}deg)` } : undefined}
       >
-        {fallback || <Store className="size-3.5 text-ink-3" />}
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" className="size-full object-contain" />
+        ) : fallback || <Store className="size-3.5 text-ink-3" />}
       </span>
     </span>
   );
