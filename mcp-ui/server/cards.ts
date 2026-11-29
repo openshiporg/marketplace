@@ -94,7 +94,7 @@ export function restaurantCartData(params: { storeId: string; cartId: string; ca
     const mods = item.modifiers ?? [];
     const unit = (item.menuItem?.price || 0) + mods.reduce((n: number, m: any) => n + (m.priceAdjustment || 0), 0);
     const detail = [mods.map((m: any) => str(m.name)).join(' · '), str(item.specialInstructions)].filter(Boolean).join(' — ');
-    return { id: str(item.id), label: str(item.menuItem?.name) || 'Menu item', detail: detail || undefined, amount: d(unit), quantity: Math.max(1, Number(item.quantity) || 1) };
+    return { id: str(item.id), label: str(item.menuItem?.name) || 'Menu item', detail: detail || undefined, image: safeHttpUrl(item.thumbnail || item.menuItem?.thumbnail, storeUrl) || undefined, amount: d(unit), quantity: Math.max(1, Number(item.quantity) || 1) };
   });
   const fees = [
     cart.pickupDiscount ? { label: 'Pickup discount', amount: -d(cart.pickupDiscount) } : null,
