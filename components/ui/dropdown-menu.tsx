@@ -123,7 +123,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12.5px] text-ink-2 outline-none focus:bg-hover focus:text-ink data-[variant=destructive]:text-red data-[variant=destructive]:focus:bg-red-tint data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex cursor-default select-none items-center gap-2 rounded-[7px] px-2 py-1.5 pointer-coarse:min-h-11 text-[12.5px] text-ink-2 outline-none focus:bg-hover focus:text-ink data-[variant=destructive]:text-red data-[variant=destructive]:focus:bg-red-tint data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}

@@ -265,6 +265,13 @@ body {
     transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
   }
 
+  @media (pointer: coarse) {
+    .beautiful-icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
   .beautiful-icon-button:hover {
     background: var(--hover);
     color: var(--ink);

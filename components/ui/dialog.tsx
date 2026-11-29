@@ -44,7 +44,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="beautiful-icon-button absolute right-3 top-3 disabled:pointer-events-none">
+      <DialogPrimitive.Close className="beautiful-icon-button absolute right-3 top-3 pointer-coarse:right-1 pointer-coarse:top-0.5 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

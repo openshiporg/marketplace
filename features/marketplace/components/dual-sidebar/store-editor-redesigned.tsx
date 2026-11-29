@@ -182,7 +182,7 @@ function StoreForm({
             <SelectTrigger
               id="store-platform"
               autoFocus
-              className="mt-1.5 h-9 w-full rounded-control bg-inset shadow-hairline"
+              className="mt-1.5 h-9 w-full rounded-control bg-inset shadow-hairline pointer-coarse:h-11"
             >
               <SelectValue>
                 <span className="flex items-center gap-2 text-[12px] font-medium text-ink">
@@ -337,7 +337,7 @@ export function StoreEditor({
             <button
               type="button"
               onClick={() => { setAdding(false); setEditingIndex(null); }}
-              className="mr-2 flex size-6 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+              className="mr-2 flex size-6 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink"
               aria-label="Back to stores"
             >
               <ArrowLeft className="size-3.5" />
@@ -355,7 +355,7 @@ export function StoreEditor({
             <button
               type="button"
               onClick={() => { onResetToDefault(); onOpenChange(false); }}
-              className="ml-auto flex h-6 items-center gap-1 rounded-[6px] px-2 text-[11.5px] text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+              className="ml-auto flex h-6 pointer-coarse:h-11 items-center gap-1 rounded-[6px] px-2 text-[11.5px] text-ink-3 transition-colors hover:bg-hover hover:text-ink"
             >
               <RotateCcw className="size-3" /> Reset
             </button>
@@ -388,9 +388,9 @@ export function StoreEditor({
           <>
             <div className="max-h-72 overflow-y-auto">
               {stores.length ? stores.map((store, index) => (
-                <div key={store.id} className="group flex h-12 items-center gap-2.5 border-b border-line px-3 last:border-0 hover:bg-inset">
+                <div key={store.id} className="group flex h-12 pointer-coarse:h-14 items-center gap-2.5 border-b border-line px-3 last:border-0 hover:bg-inset">
                   <StoreMark store={store} />
-                  <button type="button" onClick={() => setEditingIndex(index)} className="min-w-0 flex-1 text-left">
+                  <button type="button" onClick={() => setEditingIndex(index)} className="min-w-0 flex-1 self-stretch text-left">
                     <span className="block truncate text-[12.5px] font-medium text-ink">{storeName(store)}</span>
                     <span className="block truncate text-[10.5px] text-ink-3">{store.baseUrl}</span>
                   </button>
@@ -402,7 +402,7 @@ export function StoreEditor({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${storeName(store)}`}
-                    className="flex size-6 items-center justify-center rounded-[6px] text-ink-3 hover:bg-hover hover:text-ink"
+                    className="flex size-6 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-[6px] text-ink-3 hover:bg-hover hover:text-ink"
                   >
                     <ExternalLink className="size-3.5" />
                   </a>
@@ -410,7 +410,7 @@ export function StoreEditor({
                     type="button"
                     aria-label={`Remove ${storeName(store)}`}
                     onClick={() => persist(stores.filter((_, storeIndex) => storeIndex !== index))}
-                    className="flex size-6 items-center justify-center rounded-[6px] text-ink-3 hover:bg-red-tint hover:text-red"
+                    className="flex size-6 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-[6px] text-ink-3 hover:bg-red-tint hover:text-red"
                   >
                     <Trash2 className="size-3.5" />
                   </button>

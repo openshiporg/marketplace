@@ -17,10 +17,10 @@ const buttonVariants = cva(
         link: "text-signal-ink underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-8 px-3",
-        sm: "h-7 gap-1.5 px-2.5 text-[12px]",
-        lg: "h-9 px-4 text-[13.5px]",
-        icon: "size-8 p-0",
+        default: "h-8 px-3 pointer-coarse:h-11",
+        sm: "h-7 gap-1.5 px-2.5 text-[12px] pointer-coarse:h-11 pointer-coarse:text-[13px]",
+        lg: "h-9 px-4 text-[13.5px] pointer-coarse:h-11",
+        icon: "size-8 p-0 pointer-coarse:size-11",
       },
     },
     defaultVariants: {

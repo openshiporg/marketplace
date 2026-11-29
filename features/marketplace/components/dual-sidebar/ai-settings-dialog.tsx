@@ -153,7 +153,7 @@ function AISettingsDialogInner({ onSave, onOpenChange, sharedKeysStatus }: { onS
                     <>
                       <p className="text-xs text-muted-foreground">
                         {sharedKeysStatus.available 
-                          ? "Your environmental variables are set up correctly:" 
+                          ? "These values are set on the server:" 
                           : "For global configuration, these values need to be set in your environmental variables and the application needs to be redeployed:"
                         }
                       </p>

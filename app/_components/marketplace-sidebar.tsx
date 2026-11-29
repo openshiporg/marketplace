@@ -138,10 +138,10 @@ export function MarketplaceSidebar({
         </nav>
 
         <div className={cn("mt-3 min-h-0 flex-1 overflow-y-auto", collapsed && "invisible")}>
-          <div className="relative mx-2 mb-1 h-8">
+          <div className="relative mx-2 mb-1 h-8 pointer-coarse:h-11">
             {!searchOpen ? (
               <>
-                <div className="flex h-8 items-center gap-1.5 px-2 text-[12.5px] font-medium text-ink-3">
+                <div className="flex h-full items-center gap-1.5 px-2 text-[12.5px] font-medium text-ink-3">
                   <ChevronDown className="size-4" />
                   <span>Chats</span>
                 </div>
@@ -149,7 +149,7 @@ export function MarketplaceSidebar({
                   type="button"
                   aria-label="Search chats"
                   onClick={() => setSearchOpen(true)}
-                  className="absolute right-0 top-0 flex size-8 items-center justify-center rounded-control text-ink-3 transition-colors hover:bg-hover-2 hover:text-ink"
+                  className="absolute right-0 top-0 flex size-8 pointer-coarse:size-11 items-center justify-center rounded-control text-ink-3 transition-colors hover:bg-hover-2 hover:text-ink"
                 >
                   <Search className="size-4" />
                 </button>
@@ -169,7 +169,7 @@ export function MarketplaceSidebar({
                   type="button"
                   aria-label="Close chat search"
                   onClick={() => { setSearchOpen(false); setQuery(""); }}
-                  className="flex size-8 shrink-0 items-center justify-center text-ink-3 hover:text-ink"
+                  className="flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center text-ink-3 hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
@@ -218,7 +218,7 @@ export function MarketplaceSidebar({
             rel="noopener noreferrer"
             aria-label="View marketplace on GitHub"
             title="View marketplace on GitHub"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-control px-1 transition-[background-color,transform] duration-150 hover:bg-hover-2 active:scale-[.96]"
+            className="inline-flex h-8 pointer-coarse:h-11 pointer-coarse:px-2 items-center justify-center gap-1.5 rounded-control px-1 transition-[background-color,transform] duration-150 hover:bg-hover-2 active:scale-[.96]"
           >
             <SharpStarIcon className="size-4" />
             <span className="text-[13px] text-ink-3">Star</span>

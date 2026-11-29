@@ -211,7 +211,7 @@ export function CartsDropdown({
               <div className="group flex items-center justify-between gap-2 py-1">
                 {/* Store Info - always visible */}
                 <div
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[7px] px-1.5 py-1 transition-colors duration-150 hover:bg-hover"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[7px] px-1.5 py-1 pointer-coarse:min-h-11 transition-colors duration-150 hover:bg-hover"
                   onClick={() => {
                     onCartSelect(cart.storeName || "Store", cart.storeId);
                     setOpen(false);
@@ -240,6 +240,7 @@ export function CartsDropdown({
                     <button
                       type="button"
                       className="beautiful-icon-button"
+                      aria-label={`Options for ${cart.storeName || "store"}`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <MoreVertical className="h-3.5 w-3.5" />
