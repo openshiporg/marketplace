@@ -598,8 +598,12 @@ const restaurantAdapter: PlatformAdapter = {
       address: settings?.address || undefined,
       countryCode: settings?.countryCode || undefined,
       paymentProviders: providers,
+      // The restaurant refuses every delivery address until it has delivery postal codes set up,
+      // so delivery is only offered here when it can actually be completed.
       deliveryEnabled: typeof settings?.deliveryEnabled === 'boolean'
         ? settings.deliveryEnabled
+          && Array.isArray(settings?.deliveryPostalCodes)
+          && settings.deliveryPostalCodes.some((code: unknown) => String(code ?? '').trim())
         : undefined,
       deliveryPostalCodes: Array.isArray(settings?.deliveryPostalCodes)
         ? settings.deliveryPostalCodes.map(String)

@@ -113,6 +113,7 @@ export function restaurantCartData(params: { storeId: string; cartId: string; ca
   if (orderType === 'delivery' && cart.deliveryMinimumNotMet) {
     notes.push(`Add ${new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(d(cart.deliveryMinimumShortfall))} more to reach the delivery minimum.`);
   }
+  if (storeInfo?.deliveryEnabled !== true) notes.push('This restaurant is not delivering right now. Pickup is available.');
   const zones = Array.isArray(storeInfo?.deliveryPostalCodes) ? storeInfo.deliveryPostalCodes.filter(Boolean) : [];
   if (orderType === 'delivery' && zones.length) notes.push(`Delivers to postal codes: ${zones.join(', ')}`);
   return {
