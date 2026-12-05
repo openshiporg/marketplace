@@ -56,8 +56,15 @@ const defaultAiConfig: AiConfig = {
   localKeys: undefined,
 }
 
-const enforceLocalAiPolicy = (config: AiConfig, localAiEnabled: boolean): AiConfig =>
-  localAiEnabled ? config : { ...config, keyMode: "env", localKeys: undefined }
+// A personal key that was never filled in must not hide the shared key: use the shared key instead.
+const hasUsableLocalKey = (config: AiConfig) =>
+  !!config.localKeys?.apiKey?.trim() || (config.localKeys?.provider === "custom" && !!config.localKeys?.customEndpoint?.trim())
+
+const enforceLocalAiPolicy = (config: AiConfig, localAiEnabled: boolean, sharedKeysAvailable = false): AiConfig => {
+  if (!localAiEnabled) return { ...config, keyMode: "env", localKeys: undefined }
+  if (sharedKeysAvailable && config.keyMode === "local" && !hasUsableLocalKey(config)) return { ...config, keyMode: "env" }
+  return config
+}
 
 const saveToLS = (storageKey: string, config: AiConfig) => {
   try {
@@ -89,7 +96,7 @@ const saveToLS = (storageKey: string, config: AiConfig) => {
   }
 }
 
-const loadFromLS = (storageKey: string, defaultConfig: AiConfig, localAiEnabled = true): AiConfig => {
+const loadFromLS = (storageKey: string, defaultConfig: AiConfig, localAiEnabled = true, sharedKeysAvailable = false): AiConfig => {
   if (isServer) return defaultConfig
 
   try {
@@ -105,7 +112,7 @@ const loadFromLS = (storageKey: string, defaultConfig: AiConfig, localAiEnabled 
         enabled: defaultConfig.enabled || parsed.enabled,
         onboarded: defaultConfig.onboarded || parsed.onboarded,
         keyMode: savedKeyMode,
-      }, localAiEnabled)
+      }, localAiEnabled, sharedKeysAvailable)
     }
 
     const enabled = defaultConfig.enabled || localStorage.getItem("aiChatEnabled") === "true"
@@ -131,7 +138,7 @@ const loadFromLS = (storageKey: string, defaultConfig: AiConfig, localAiEnabled 
 
     saveToLS(storageKey, config)
 
-    return enforceLocalAiPolicy(config, localAiEnabled)
+    return enforceLocalAiPolicy(config, localAiEnabled, sharedKeysAvailable)
   } catch {
     return defaultConfig
   }
@@ -152,13 +159,14 @@ const AiConfigRoot = ({
   sharedKeys,
   localAiEnabled = true,
 }: AiConfigProviderProps) => {
+  const sharedKeysAvailable = !!sharedKeys
   const defaultConfig = React.useMemo(() => enforceLocalAiPolicy({
     ...defaultAiConfig,
     ...providedDefaults,
-  }, localAiEnabled), [providedDefaults, localAiEnabled])
+  }, localAiEnabled, sharedKeysAvailable), [providedDefaults, localAiEnabled, sharedKeysAvailable])
 
   const [config, setConfigState] = React.useState<AiConfig>(() =>
-    loadFromLS(storageKey, defaultConfig, localAiEnabled)
+    loadFromLS(storageKey, defaultConfig, localAiEnabled, sharedKeysAvailable)
   )
 
   const setConfig = React.useCallback(
@@ -186,13 +194,13 @@ const AiConfigRoot = ({
       if (e.key !== storageKey && !e.key?.startsWith("ai") && !e.key?.startsWith("openRouter")) {
         return
       }
-      const newConfig = loadFromLS(storageKey, defaultConfig, localAiEnabled)
+      const newConfig = loadFromLS(storageKey, defaultConfig, localAiEnabled, sharedKeysAvailable)
       setConfigState(newConfig)
     }
 
     window.addEventListener("storage", handleStorage)
     return () => window.removeEventListener("storage", handleStorage)
-  }, [storageKey, defaultConfig, localAiEnabled])
+  }, [storageKey, defaultConfig, localAiEnabled, sharedKeysAvailable])
 
   const [isHydrated, setIsHydrated] = React.useState(false)
   React.useEffect(() => {

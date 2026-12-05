@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Geist_Mono, Instrument_Serif, Inter, Syne } from "next/font/google";
 import "./globals.css";
 import { AiConfigProvider } from "../features/marketplace/hooks/use-ai-config";
@@ -84,6 +85,8 @@ function getSharedKeysData() {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Read the AI settings on each request, not at build time: the build does not see the runtime key.
+  await connection();
   const envVarsAvailable = checkEnvVarsAvailable();
   const sharedKeysData = getSharedKeysData();
   const localAiEnabled = localAiConfigurationEnabled();
