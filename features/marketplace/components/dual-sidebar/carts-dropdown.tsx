@@ -48,7 +48,14 @@ export function CartsDropdown({
   onCartSelect,
   disabled,
 }: CartsDropdownProps) {
-  const [carts, setCarts] = useState<Cart[]>([]);
+  // Start from the bundled directory so the store count is right in the first paint; names and logos follow.
+  const [carts, setCarts] = useState<Cart[]>(() => getDefaultMarketplaceConfig().map((store) => ({
+    storeId: store.id,
+    cartId: '',
+    storeName: store.name || store.storeName,
+    baseUrl: store.baseUrl,
+    platform: store.platform,
+  })));
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [showEditor, setShowEditor] = useState(false);

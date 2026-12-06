@@ -13,9 +13,6 @@ import {
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import type { MarketplaceChatThread } from "@/lib/chat-thread-storage";
-import { LogoIcon as OpenFrontIcon } from "@/components/OpenfrontLogo";
-import { LogoIcon as OpenShipIcon } from "@/components/OpenshipLogo";
-import { LogoIcon as OpenSupportIcon } from "@/components/OpensupportLogo";
 import { EthosIcon } from "@/components/EthosIcon";
 import { GitHubIcon } from "@/components/GitHubIcon";
 import { NewChatIcon } from "@/components/NewChatIcon";
@@ -83,12 +80,10 @@ export function MarketplaceSidebar({
             aria-label="The Marketplace"
             className="flex h-8 min-w-0 items-center rounded-control px-2 transition-[background-color,transform] duration-100 hover:bg-hover-2 active:scale-[.99]"
           >
-            <span className="flex w-4 shrink-0 flex-col items-center gap-px" aria-hidden="true">
-              <OpenFrontIcon className="size-[7px] overflow-visible" suffix="-sidebar-top" />
-              <span className="flex items-center gap-px">
-                <OpenShipIcon className="size-[7px] overflow-visible" suffix="-sidebar-left" />
-                <OpenSupportIcon className="size-[7px] overflow-visible" suffix="-sidebar-right" />
-              </span>
+            {/* One cached picture: drawn inline, the three marks added about 280 KB to every page. */}
+            <span className="flex w-4 shrink-0 justify-center" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/marketplace-mark.svg" alt="" width={15} height={15} className="size-[15px]" />
             </span>
             <span className={cn("ml-2 truncate font-[family-name:var(--font-brand)] text-[15px] font-normal text-ink", collapsed && "sr-only")}>
               the / marketplace
@@ -196,7 +191,7 @@ export function MarketplaceSidebar({
                 </button>
               );
             })}
-            {visibleThreads.length === 0 ? (
+            {visibleThreads.length === 0 && query.trim() ? (
               <p className="px-4 py-3 text-[12.5px] text-ink-3">No chats found</p>
             ) : null}
           </div>
@@ -205,12 +200,14 @@ export function MarketplaceSidebar({
         <div className="mx-2 mt-3 flex items-center justify-between pb-[max(0.625rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
-            aria-label={dark ? "Use light theme" : "Use dark theme"}
-            title={dark ? "Use light theme" : "Use dark theme"}
+            aria-label="Switch between light and dark"
+            title="Switch between light and dark"
             onClick={() => setTheme(dark ? "light" : "dark")}
             className="flex size-8 items-center justify-center rounded-control text-ink-3 pointer-coarse:size-11 transition-[background-color,color,transform] duration-150 hover:bg-hover-2 hover:text-ink active:scale-[.96]"
           >
-            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            {/* Both icons are sent and CSS picks one, so the page is the same before and after it becomes interactive. */}
+            <Sun className="hidden size-4 dark:block" />
+            <Moon className="size-4 dark:hidden" />
           </button>
           <a
             href="https://github.com/openshiporg/marketplace"

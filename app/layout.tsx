@@ -67,6 +67,8 @@ export const metadata: Metadata = {
   },
 };
 
+const RESTORING_CHAT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem('openfront_marketplace_chat_threads')||'null');var t=s&&s.threads&&s.threads.find(function(x){return x.id===s.activeThreadId});if(t&&t.messages&&t.messages.length)document.documentElement.dataset.chatRestoring='1'}catch(e){}`;
+
 function checkEnvVarsAvailable() {
   return !!(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_MODEL);
 }
@@ -95,6 +97,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" suppressHydrationWarning>
       <head>
         <link href="/favicon.svg" rel="icon" />
+        {/* The page is sent with the welcome. If this shopper has a chat open, hide the welcome until that chat is back. */}
+        <script dangerouslySetInnerHTML={{ __html: RESTORING_CHAT_SCRIPT }} />
       </head>
       <body className={`${inter.variable} ${geistMono.variable} ${instrumentSerif.variable} ${syne.variable} antialiased`}>
         <ThemeProvider>

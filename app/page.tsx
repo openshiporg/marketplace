@@ -65,6 +65,10 @@ export default function HomePage() {
   const latestMessagesRef = useRef<UIMessage[]>([]);
   const activeThreadIdRef = useRef(activeThreadId);
   const inputRef = useRef("");
+  // Text typed into the prompt before the page became interactive.
+  const [typedEarly] = useState(() =>
+    typeof document === "undefined" ? "" : document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Prompt"]')?.value || "",
+  );
   const [cartIdsState, setCartIdsState] = useState<Record<string, string>>({});
   const [cartProofsState, setCartProofsState] = useState<Record<string, string>>({});
   const [sessionTokensState, setSessionTokensState] = useState<Record<string, string>>({});
@@ -81,7 +85,6 @@ export default function HomePage() {
     available: boolean;
     missing: { apiKey: boolean; model: boolean; maxTokens: boolean };
   } | null>(null);
-  const [isInitializing, setIsInitializing] = useState(true);
   const [marketplaceConfig, setMarketplaceConfigState] = useState<MarketplaceStore[]>(
     getDefaultMarketplaceConfig
   );
@@ -111,7 +114,6 @@ export default function HomePage() {
     } else {
       setSelectedMode("disabled");
     }
-    setIsInitializing(false);
   }, [aiConfig.enabled, aiConfig.keyMode]);
 
   useEffect(() => {
@@ -242,9 +244,19 @@ export default function HomePage() {
     restoredThreadIdRef.current = thread.id;
     restoringMessagesSignatureRef.current = JSON.stringify(thread.messages);
     setMessages(thread.messages);
-    setInput(thread.draft || '');
+    // The page is sent ready to read, so a shopper can type before it is interactive. Keep that text.
+    setInput(thread.draft || typedEarly);
     setDirectCartMessage(null);
-  }, [setMessages]);
+  }, [setMessages, typedEarly]);
+
+  // A returning shopper's open chat is hidden behind the welcome for one frame at most (see layout.tsx).
+  useEffect(() => {
+    if (!areThreadsHydrated) return;
+    const frame = requestAnimationFrame(() => {
+      delete document.documentElement.dataset.chatRestoring;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [areThreadsHydrated]);
 
   useEffect(() => {
     if (!areThreadsHydrated || !activeThread) return;
@@ -537,7 +549,6 @@ export default function HomePage() {
   };
 
   const isAiChatReady = aiConfig.enabled && aiConfig.onboarded && selectedMode !== "disabled";
-  if (isInitializing || !areThreadsHydrated) return null;
   const showOnboarding = isAiChatReady && messages.length === 0 && !directCartMessage;
   const submitPrompt = () => {
     const nextPrompt = input.trim();
@@ -620,7 +631,7 @@ export default function HomePage() {
               <>
                 <div id="marketplace-chat-panel" role="tabpanel" className="relative min-h-0 flex-1">
                   {showOnboarding ? (
-                    <div className="h-full overflow-y-auto">
+                    <div className="h-full overflow-y-auto" data-welcome>
                       <div className="mx-auto flex min-h-full max-w-[720px] flex-col justify-center px-4 py-10 sm:px-8">
                         <h1 className="tracking-[-0.02em] text-ink">
                           <span className="block text-[22px] font-normal text-ink-3 sm:text-[26px]">Hello Stranger,</span>

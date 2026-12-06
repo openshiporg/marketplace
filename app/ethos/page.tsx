@@ -12,7 +12,7 @@ export default function EthosPage() {
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const { threads, activeThreadId, isHydrated, createThread, selectThread } = useChatThreads();
+  const { threads, activeThreadId, createThread, selectThread } = useChatThreads();
 
   const openNewChat = () => {
     createThread();
@@ -22,8 +22,6 @@ export default function EthosPage() {
     selectThread(threadId);
     router.push("/");
   };
-
-  if (!isHydrated) return null;
 
   return (
     <div className="flex h-dvh gap-0 overflow-hidden bg-canvas p-0 text-ink sm:p-2.5 lg:pl-0">

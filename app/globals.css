@@ -377,6 +377,9 @@ body {
   to { background-position: -50% 0; }
 }
 
+/* A returning shopper with an open chat never sees the welcome flash before the chat is restored. */
+:root[data-chat-restoring] [data-welcome] { visibility: hidden; }
+
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
