@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ChatContainerRoot,
   ChatContainerContent,
@@ -34,10 +35,14 @@ import {
   MARKETPLACE_STORAGE_KEY,
   type MarketplaceStore,
 } from "@/lib/marketplace-storage";
-import { AIActivationDialog } from "@/features/marketplace/components/dual-sidebar/ai-activation-dialog";
-import { AISettingsDialog } from "@/features/marketplace/components/dual-sidebar/ai-settings-dialog";
 import { ChatUnactivatedState } from "@/features/marketplace/components/dual-sidebar/chat-unactivated-state";
-import { AIMessage } from "@/features/marketplace/components/ai-message";
+
+// The welcome screen needs none of these, so they load after it is on screen: the message
+// renderer (markdown, store cards, card payment) and the two AI settings dialogs.
+const loadAIMessage = () => import("@/features/marketplace/components/ai-message").then((m) => m.AIMessage);
+const AIMessage = dynamic(loadAIMessage, { ssr: false });
+const AIActivationDialog = dynamic(() => import("@/features/marketplace/components/dual-sidebar/ai-activation-dialog").then((m) => m.AIActivationDialog), { ssr: false });
+const AISettingsDialog = dynamic(() => import("@/features/marketplace/components/dual-sidebar/ai-settings-dialog").then((m) => m.AISettingsDialog), { ssr: false });
 import { CartsDropdown } from "@/features/marketplace/components/dual-sidebar/carts-dropdown";
 import { ChatThreadTabs } from "@/features/marketplace/components/dual-sidebar/chat-thread-tabs";
 import { PromptSuggestions } from "@/features/marketplace/components/dual-sidebar/prompt-suggestions";
@@ -81,6 +86,20 @@ export default function HomePage() {
   >("env");
   const [showActivationDialog, setShowActivationDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  // The dialogs are fetched the first time one is opened and then stay mounted, so closing still animates.
+  const [dialogsUsed, setDialogsUsed] = useState(false);
+  if (!dialogsUsed && (showActivationDialog || showSettingsDialog)) setDialogsUsed(true);
+
+  // Fetch the message renderer once the welcome screen is idle, so the first answer is not kept waiting for it.
+  useEffect(() => {
+    const warm = () => { void loadAIMessage(); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
   const [sharedKeysStatus, setSharedKeysStatus] = useState<{
     available: boolean;
     missing: { apiKey: boolean; model: boolean; maxTokens: boolean };
@@ -782,8 +801,12 @@ export default function HomePage() {
         </div>
       </div>
 
+      {dialogsUsed ? (
+        <>
       <AIActivationDialog open={showActivationDialog} onOpenChange={setShowActivationDialog} onComplete={handleActivationComplete} sharedKeysStatus={sharedKeysStatus} />
       <AISettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} onSave={handleSettingsSave} sharedKeysStatus={sharedKeysStatus} />
+        </>
+      ) : null}
     </div>
   );
 }
