@@ -218,13 +218,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
         // Return only the source's GraphQL message and public rule metadata, never the exception/request.
         const customerError = error instanceof SourceGraphQLError ? error.customerError : null;
         const sourceConfigError = error instanceof MarketplaceSourceSelectionError ? error : null;
+        // A store that did not answer in time: say so, so the shopper knows to try again.
+        const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         return new Response(JSON.stringify({
           jsonrpc: '2.0',
           id: body.id,
           error: {
             code: sourceConfigError ? -32602 : -32603,
-            message: sourceConfigError ? 'Marketplace source configuration is stale or invalid' : customerError?.message || 'Unexpected error.',
-            data: { code: sourceConfigError?.code ?? customerError?.code ?? 'SOURCE_REQUEST_FAILED', ...(customerError?.opensAt ? { opensAt: customerError.opensAt } : {}) }
+            message: sourceConfigError ? 'Marketplace source configuration is stale or invalid' : customerError?.message || (timedOut ? 'The store took too long to answer. Please try again.' : 'Unexpected error.'),
+            data: { code: sourceConfigError?.code ?? customerError?.code ?? (timedOut ? 'SOURCE_TIMEOUT' : 'SOURCE_REQUEST_FAILED'), ...(customerError?.opensAt ? { opensAt: customerError.opensAt } : {}) }
           }
         }), {
           status: 200,

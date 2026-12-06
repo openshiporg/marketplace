@@ -16,6 +16,20 @@ import {
 import { parseStoreConfigs } from '../types/store-config';
 
 const SOURCE_REQUEST_TIMEOUT_MS = 8_000;
+// Starting a payment and placing the order wait on the store's payment provider, so they get longer.
+const SOURCE_PAYMENT_TIMEOUT_MS = 20_000;
+const PAYMENT_OPERATIONS = new Set([
+  'InitiatePaymentSession',
+  'CompleteActiveCart',
+  'MarketplaceInitiateRestaurantPayment',
+  'MarketplaceCompleteRestaurantCart',
+  'MarketplaceReleaseRestaurantPayment',
+]);
+
+export function sourceTimeoutFor(query: string): number {
+  const operation = query.match(/\b(?:query|mutation)\s+([A-Za-z0-9_]+)/)?.[1] || '';
+  return PAYMENT_OPERATIONS.has(operation) ? SOURCE_PAYMENT_TIMEOUT_MS : SOURCE_REQUEST_TIMEOUT_MS;
+}
 const admittedSources = parseStoreConfigs();
 const admittedSourceOrigins = admittedSources.map(store => new URL(store.baseUrl).origin);
 const admittedSourceByEndpoint = new Map(admittedSources.map(store => [store.endpoint, store]));
@@ -103,7 +117,7 @@ export async function executeGraphQL(
     }
   }
 
-  const perCallTimeout = AbortSignal.timeout(SOURCE_REQUEST_TIMEOUT_MS);
+  const perCallTimeout = AbortSignal.timeout(sourceTimeoutFor(query));
   const requestSignal = signal
     ? AbortSignal.any([signal, perCallTimeout])
     : perCallTimeout;
