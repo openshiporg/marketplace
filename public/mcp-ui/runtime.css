@@ -857,10 +857,6 @@
     width: 3px;
     height: 3px;
   }
-  .size-\[7px\] {
-    width: 7px;
-    height: 7px;
-  }
   .size-\[11px\] {
     width: 11px;
     height: 11px;
@@ -868,6 +864,10 @@
   .size-\[13px\] {
     width: 13px;
     height: 13px;
+  }
+  .size-\[15px\] {
+    width: 15px;
+    height: 15px;
   }
   .size-\[18px\] {
     width: 18px;
@@ -5012,6 +5012,16 @@
   .\@md\:flex-row {
     @container (width >= 28rem) {
       flex-direction: row;
+    }
+  }
+  .dark\:block {
+    &:where(.dark, .dark *) {
+      display: block;
+    }
+  }
+  .dark\:hidden {
+    &:where(.dark, .dark *) {
+      display: none;
     }
   }
   .dark\:border-amber-900\/50 {

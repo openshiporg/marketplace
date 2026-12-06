@@ -55,6 +55,9 @@ export interface StoreInfo {
   estimatedDelivery?: string;
   estimatedPickup?: string;
   locale?: string;
+  /** Opening hours and time zone, when the store publishes them (used to offer order-ahead times). */
+  hours?: unknown;
+  timezone?: string;
 }
 
 export interface PlatformAdapter {
@@ -207,6 +210,8 @@ export interface PlatformAdapter {
     deliveryState?: string;
     deliveryZip?: string;
     deliveryCountryCode?: string;
+    /** ISO time for an order-ahead pickup or delivery; null means as soon as possible. */
+    scheduledFor?: string | null;
     cookie?: string;
     ctoken?: string;
     cartProof?: string;

@@ -422,12 +422,14 @@ const restaurantAdapter: PlatformAdapter = {
     deliveryState,
     deliveryZip,
     deliveryCountryCode,
+    scheduledFor,
     cookie,
     ctoken,
     cartProof,
   }) {
     const data = {
       orderType,
+      ...(scheduledFor !== undefined ? { scheduledFor } : {}),
       ...(email !== undefined ? { email } : {}),
       ...(customerName !== undefined ? { customerName } : {}),
       ...(customerPhone !== undefined ? { customerPhone } : {}),
@@ -525,6 +527,8 @@ const restaurantAdapter: PlatformAdapter = {
             pickupDiscount
             estimatedDelivery
             estimatedPickup
+            hours
+            timezone
             logoIcon
             logoColor
             paymentProviders { provider publishableKey }
@@ -615,6 +619,8 @@ const restaurantAdapter: PlatformAdapter = {
         : undefined,
       estimatedDelivery: settings?.estimatedDelivery || undefined,
       estimatedPickup: settings?.estimatedPickup || undefined,
+      hours: settings?.hours && typeof settings.hours === 'object' ? settings.hours : undefined,
+      timezone: typeof settings?.timezone === 'string' ? settings.timezone : undefined,
       locale: settings?.locale || undefined,
     };
   },

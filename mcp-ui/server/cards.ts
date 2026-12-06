@@ -1,3 +1,4 @@
+import { orderAheadFor, scheduledLabel } from '@/lib/order-ahead';
 import { safeHttpUrl } from '@/lib/safe-content';
 import { getStoreLogoHue, storeLogoDataUri } from '@/lib/store-logo';
 import { getRestaurantCheckoutIssues, restaurantCheckoutIssueMessage } from '@/lib/restaurant-checkout';
@@ -103,9 +104,15 @@ export function restaurantCartData(params: { storeId: string; cartId: string; ca
     cart.tip ? { label: 'Tip', amount: d(cart.tip) } : null,
   ].filter(Boolean) as CartData['fees'];
   const issueCodes = getRestaurantCheckoutIssues(cart);
+  const ahead = orderAheadFor(storeInfo, orderType);
+  const chosen = str(cart.scheduledFor);
+  const chosenStillOffered = Boolean(chosen) && ahead.slots.some(slot => new Date(slot.value).getTime() === new Date(chosen).getTime());
+  // A closed restaurant only takes the order with a time chosen; say so before the shopper reaches Pay.
+  const needsTime = ahead.known && !ahead.openNow && !chosenStillOffered;
   const lockTarget = issueCodes.includes('empty_cart') ? { tab: 'cart', label: 'Review cart' }
     : issueCodes.includes('missing_contact') || issueCodes.includes('missing_delivery_address')
       ? { tab: 'details', label: `Complete ${orderType === 'delivery' ? 'delivery' : 'pickup'} details` }
+      : needsTime ? { tab: 'fulfillment', label: `Choose a ${orderType === 'delivery' ? 'delivery' : 'pickup'} time` }
       : { tab: 'fulfillment', label: 'Review fulfillment' };
   const direct = (storeInfo?.paymentProviders ?? []).filter((p: any) => IN_CHAT_PROVIDERS.includes(p.provider) && p.publishableKey).map((p: any) => p.provider as PaymentChoice);
   const hasCash = (storeInfo?.paymentProviders ?? []).some((p: any) => ['cash', 'manual', 'pp_system_default'].includes(p.provider));
@@ -119,13 +126,24 @@ export function restaurantCartData(params: { storeId: string; cartId: string; ca
   return {
     kind: 'restaurant', storeId, cartId, storeName: str(storeInfo?.name).trim() || 'Restaurant', logo: storeMark(storeInfo), currency, items, fees,
     total: d(cart.total ?? cart.subtotal),
-    issues: issueCodes.map(restaurantCheckoutIssueMessage), lockTarget,
+    issues: [
+      ...issueCodes.map(restaurantCheckoutIssueMessage),
+      ...(needsTime ? [ahead.slots.length
+        ? `${str(storeInfo?.name).trim() || 'This restaurant'} is closed right now. Choose a ${orderType === 'delivery' ? 'delivery' : 'pickup'} time to order ahead.`
+        : `${str(storeInfo?.name).trim() || 'This restaurant'} is closed right now and has no times to order ahead today or tomorrow.`] : []),
+    ],
+    lockTarget,
     providers: [...direct, 'checkout'], countryCode: str(cart.deliveryCountryCode || storeInfo?.countryCode || 'us').toLowerCase(),
     restaurant: {
       orderType, deliveryEnabled: storeInfo?.deliveryEnabled === true, deliveryFee: configured(storeInfo?.deliveryFee),
       contact: clean({ customerName: cart.customerName, email: cart.email, customerPhone: cart.customerPhone }),
       delivery: clean({ deliveryAddress: cart.deliveryAddress, deliveryAddress2: cart.deliveryAddress2, deliveryCity: cart.deliveryCity, deliveryState: cart.deliveryState, deliveryZip: cart.deliveryZip, deliveryCountryCode: cart.deliveryCountryCode }),
-      pickupAddress: str(storeInfo?.address) || undefined, estimatedPickup: str(storeInfo?.estimatedPickup) || undefined, notes,
+      pickupAddress: str(storeInfo?.address) || undefined, estimatedPickup: str(storeInfo?.estimatedPickup) || undefined,
+      schedule: ahead.known ? {
+        openNow: ahead.openNow, zoneLabel: ahead.zoneLabel, slots: ahead.slots,
+        ...(chosen && chosenStillOffered ? { scheduledFor: new Date(chosen).toISOString(), scheduledLabel: scheduledLabel(chosen, storeInfo?.timezone) } : {}),
+      } : undefined,
+      notes,
       checkoutUrl: safeHttpUrl(`${storeUrl}/checkout?cart_id=${encodeURIComponent(cartId)}`),
       checkoutLabel: hasCash ? 'Cash or restaurant checkout' : `Checkout on ${str(storeInfo?.name) || 'restaurant'}`,
     },

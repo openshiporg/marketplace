@@ -9,6 +9,7 @@ import { FormCard, type FormField, type FormValues } from '../vendor/form-card';
 import { Radio, RadioGroup } from '../vendor/choice-controls';
 import { Panel, Shell, ShellHeader } from '../vendor/surface';
 import { Segmented } from '../vendor/segmented-control';
+import { Select } from '../vendor/select-field';
 import { Tab, TabList, TabPanel, Tabs } from '../vendor/tab-panels';
 import type { CartData, PaymentChoice } from '../types';
 import { callTool, cartFromResponse, errorMessage, responseText, succeeded } from './bridge';
@@ -94,7 +95,7 @@ export function CartCard({ initial, initialTab = 'cart' }: { initial: CartData; 
             </>
           ) : (
             <>
-              <TabPanel value="fulfillment"><Fulfillment cart={cart} busy={busy} onPick={(orderType) => run(() => mutate('setRestaurantFulfillment', { orderType }, 'Could not change the order type.'))} onNext={() => setTab('details')} /></TabPanel>
+              <TabPanel value="fulfillment"><Fulfillment cart={cart} busy={busy} onPick={(orderType) => run(() => mutate('setRestaurantFulfillment', { orderType }, 'Could not change the order type.'))} onTime={(scheduledFor) => run(() => mutate('setRestaurantFulfillment', { orderType: cart.restaurant!.orderType, scheduledFor }, 'Could not set the time.'))} onNext={() => setTab('details')} /></TabPanel>
               <TabPanel value="details"><RestaurantDetails cart={cart} onSave={async (v) => { const ok = await mutate('setRestaurantFulfillment', restaurantParams(cart, v), 'Could not save the details.'); if (!ok) throw new Error('failed'); setTab('payment'); }} /></TabPanel>
             </>
           )}
@@ -210,8 +211,18 @@ function ShippingPicker({ cart, busy, onPick }: { cart: CartData; busy: boolean;
 
 /* ---- Restaurant ---- */
 
-function Fulfillment({ cart, busy, onPick, onNext }: { cart: CartData; busy: boolean; onPick: (t: 'pickup' | 'delivery') => void; onNext: () => void }) {
+const ASAP = 'asap';
+
+function Fulfillment({ cart, busy, onPick, onTime, onNext }: { cart: CartData; busy: boolean; onPick: (t: 'pickup' | 'delivery') => void; onTime: (scheduledFor: string | null) => void; onNext: () => void }) {
   const r = cart.restaurant!;
+  const schedule = r.schedule;
+  const what = r.orderType === 'delivery' ? 'Delivery' : 'Pickup';
+  const days = schedule ? [...new Set(schedule.slots.map((slot) => slot.day))] : [];
+  const timeOptions = schedule ? [
+    ...(schedule.openNow ? [{ options: [{ value: ASAP, label: 'As soon as possible' }] }] : []),
+    ...days.map((day) => ({ label: day, options: schedule.slots.filter((slot) => slot.day === day).map((slot) => ({ value: slot.value, label: `${day} ${slot.label}` })) })),
+  ] : [];
+  const needsTime = Boolean(schedule && !schedule.openNow && !schedule.scheduledFor);
   return (
     <Shell>
       <ShellHeader icon={Truck} title="Pickup or delivery" subtitle={cart.storeName} />
@@ -219,8 +230,19 @@ function Fulfillment({ cart, busy, onPick, onNext }: { cart: CartData; busy: boo
         <div className="flex flex-col gap-3 p-4">
           <Segmented size="md" label="Order type" value={r.orderType} onValueChange={(v) => !busy && onPick(v)} options={[{ value: 'pickup', label: 'Pickup' }, { value: 'delivery', label: r.deliveryEnabled ? `Delivery · ${money(r.deliveryFee, cart.currency)}` : 'Delivery', disabled: !r.deliveryEnabled }]} />
           {r.orderType === 'pickup' && r.pickupAddress && <p className="text-[0.8125rem] text-muted-foreground">Pickup location: {r.pickupAddress}{r.estimatedPickup ? ` · Ready in ${r.estimatedPickup}` : ''}</p>}
+          {schedule && !schedule.openNow && <Note tone="neutral">{schedule.slots.length ? `${cart.storeName} is closed right now. Choose a time to order ahead.` : `${cart.storeName} is closed right now and has no times to order ahead today or tomorrow.`}</Note>}
+          {schedule && timeOptions.length > 0 && (
+            <Select
+              label={`${what} time${schedule.zoneLabel ? ` (${schedule.zoneLabel})` : ''}`}
+              placeholder="Choose a time"
+              disabled={busy}
+              value={schedule.scheduledFor ?? (schedule.openNow ? ASAP : '')}
+              onValueChange={(v) => { if (v && v !== (schedule.scheduledFor ?? (schedule.openNow ? ASAP : ''))) onTime(v === ASAP ? null : v); }}
+              options={timeOptions}
+            />
+          )}
           {r.notes.map((n) => <Note key={n} tone="neutral">{n}</Note>)}
-          <div className="flex justify-end"><Button variant="primary" onClick={onNext}>Continue</Button></div>
+          <div className="flex justify-end"><Button variant="primary" disabled={needsTime} onClick={onNext}>Continue</Button></div>
         </div>
       </Panel>
     </Shell>
@@ -315,7 +337,7 @@ function Payment({ cart, busy, run, onLockAction, setNote }: { cart: CartData; b
   const options = cart.providers;
   return (
     <Shell>
-      <ShellHeader icon={CreditCard} title="Payment method" subtitle={`Total ${money(cart.total, cart.currency)}`} />
+      <ShellHeader icon={CreditCard} title="Payment method" subtitle={`Total ${money(cart.total, cart.currency)}${cart.restaurant?.schedule?.scheduledLabel ? ` · ${cart.restaurant.orderType === 'delivery' ? 'Delivery' : 'Pickup'} ${cart.restaurant.schedule.scheduledLabel}` : ''}`} />
       <Panel>
         <div className="flex flex-col gap-4 p-4">
           <RadioGroup label="Payment method" value={provider} onValueChange={(v) => setProvider(v as PaymentChoice)}>

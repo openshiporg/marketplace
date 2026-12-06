@@ -92,6 +92,8 @@ export type CartData = {
     delivery: Record<string, string>;
     pickupAddress?: string;
     estimatedPickup?: string;
+    /** Order-ahead: present when the restaurant publishes its hours. */
+    schedule?: { openNow: boolean; zoneLabel: string; scheduledFor?: string; scheduledLabel?: string; slots: { value: string; label: string; day: string }[] };
     notes: string[];
     checkoutUrl: string;
     checkoutLabel: string;

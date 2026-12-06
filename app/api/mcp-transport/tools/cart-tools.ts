@@ -347,6 +347,7 @@ The Restaurant source validates delivery availability and delivery-zone eligibil
         deliveryState: { type: 'string', maxLength: 120 },
         deliveryZip: { type: 'string', maxLength: 32 },
         deliveryCountryCode: { type: 'string', pattern: '^[A-Za-z]{2}$' },
+        scheduledFor: { type: ['string', 'null'], maxLength: 40, description: 'Order-ahead time as an ISO timestamp from the times the cart offers; null for as soon as possible. Omit to leave unchanged.' },
       },
       required: ['storeId', 'cartId', 'orderType'],
       additionalProperties: false,
@@ -1041,6 +1042,7 @@ export async function handleCartTools(
       deliveryState,
       deliveryZip,
       deliveryCountryCode,
+      scheduledFor,
     } = args;
     const { store, adapter } = await resolveAdapter(storeId, customMarketplaceConfig);
     if (store.platform !== 'openfront-restaurant' || !adapter.updateCartFulfillment) {
@@ -1060,6 +1062,7 @@ export async function handleCartTools(
       deliveryState,
       deliveryZip,
       deliveryCountryCode,
+      ...(scheduledFor === null || typeof scheduledFor === 'string' ? { scheduledFor } : {}),
       cookie,
       ctoken,
       cartProof: cartProofFor(storeId, cartId),
