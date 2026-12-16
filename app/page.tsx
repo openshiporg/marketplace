@@ -259,14 +259,25 @@ export default function HomePage() {
   activeThreadIdRef.current = activeThreadId;
   inputRef.current = input;
 
+  // The set itself is the visit token. Old finally blocks only touch their own set.
+  const pendingSuggestions = useRef(new Set<string>());
+  const endDiscoveryVisit = useCallback(() => {
+    pendingSuggestions.current = new Set<string>();
+  }, []);
+  useEffect(() => {
+    window.addEventListener('pagehide', endDiscoveryVisit);
+    return () => { window.removeEventListener('pagehide', endDiscoveryVisit); endDiscoveryVisit(); };
+  }, [endDiscoveryVisit]);
+
   const restoreThread = useCallback((thread: NonNullable<typeof activeThread>) => {
+    endDiscoveryVisit();
     restoredThreadIdRef.current = thread.id;
     restoringMessagesSignatureRef.current = JSON.stringify(thread.messages);
     setMessages(thread.messages);
     // The page is sent ready to read, so a shopper can type before it is interactive. Keep that text.
     setInput(thread.draft || typedEarly);
     setDirectCartMessage(null);
-  }, [setMessages, typedEarly]);
+  }, [endDiscoveryVisit, setMessages, typedEarly]);
 
   // A returning shopper's open chat is hidden behind the welcome for one frame at most (see layout.tsx).
   useEffect(() => {
@@ -317,6 +328,7 @@ export default function HomePage() {
   const handleNewThread = useCallback(() => {
     if (isLoading) return;
     if (messages.length === 0 && !input.trim()) {
+      endDiscoveryVisit();
       setDirectCartMessage(null);
       return;
     }
@@ -324,7 +336,7 @@ export default function HomePage() {
     const next = createThread();
     const thread = next.threads.find((candidate) => candidate.id === next.activeThreadId);
     if (thread) restoreThread(thread);
-  }, [createThread, input, isLoading, messages.length, restoreThread, saveCurrentThread]);
+  }, [createThread, endDiscoveryVisit, input, isLoading, messages.length, restoreThread, saveCurrentThread]);
 
   const handleThreadSelect = useCallback((threadId: string) => {
     if (isLoading || threadId === activeThreadId) return;
@@ -341,7 +353,8 @@ export default function HomePage() {
     if (!closingActiveThread) return;
     const thread = next.threads.find((candidate) => candidate.id === next.activeThreadId);
     if (thread) restoreThread(thread);
-  }, [activeThreadId, closeThread, isLoading, restoreThread]);
+    else endDiscoveryVisit();
+  }, [activeThreadId, closeThread, endDiscoveryVisit, isLoading, restoreThread]);
 
   const beginFollowingLatest = useCallback(() => {
     const context = chatScrollContextRef.current;
@@ -426,11 +439,19 @@ export default function HomePage() {
   } as any);
 
   const handleSuggestionClick = async (request: MarketplaceDiscoveryRequest) => {
+    const threadId = activeThreadIdRef.current;
+    const visit = pendingSuggestions.current;
+    const isCurrent = () => pendingSuggestions.current === visit && activeThreadIdRef.current === threadId;
+    const key = JSON.stringify([threadId, request.toolName, request.input, request.prompt]);
+    if (visit.has(key)) return;
     stop();
+    if (!isCurrent()) return;
+    visit.add(key);
     try {
       const output = await callDiscoveryTool(request);
+      if (!isCurrent()) return;
       const timestamp = Date.now();
-      setMessages((currentMessages) => [
+      setMessages((currentMessages) => !isCurrent() ? currentMessages : [
         ...currentMessages,
         {
           id: `suggestion-${timestamp}`,
@@ -440,8 +461,11 @@ export default function HomePage() {
         discoveryMessage(request, output, timestamp),
       ]);
     } catch (error) {
+      if (!isCurrent()) return;
       console.error(`[handleSuggestionClick] Error calling ${request.toolName} directly:`, error);
       sendMessage({ text: request.prompt });
+    } finally {
+      visit.delete(key);
     }
   };
 
@@ -739,7 +763,7 @@ export default function HomePage() {
                               messages={messages}
                               beginFollowingLatest={beginFollowingLatest}
                               hideToolInvocation
-                              onPromptAction={() => setDirectCartMessage(null)}
+                              onPromptAction={() => { endDiscoveryVisit(); setDirectCartMessage(null); }}
                             />
                           ) : null}
                           {isLoading && messages.length > 0 && messages[messages.length - 1].role === "user" ? (
