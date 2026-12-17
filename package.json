@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "test": "node --experimental-strip-types --import ./tests/support/resolve-ts.mjs --test tests/*.test.ts && env -u TYPESCRIPT node tests/discovery-visit.cjs app/page.tsx",
+    "test:discovery-visit": "env -u TYPESCRIPT node tests/discovery-visit.cjs app/page.tsx",
     "test:security": "node --experimental-strip-types --test tests/marketplace-security.test.ts",
     "test:platform": "node --experimental-strip-types --test tests/marketplace-platform.test.ts",
     "typecheck": "tsc --noEmit",
