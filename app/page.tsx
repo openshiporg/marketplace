@@ -271,11 +271,12 @@ export default function HomePage() {
 
   const restoreThread = useCallback((thread: NonNullable<typeof activeThread>) => {
     endDiscoveryVisit();
+    const firstRestore = restoredThreadIdRef.current === null;
     restoredThreadIdRef.current = thread.id;
     restoringMessagesSignatureRef.current = JSON.stringify(thread.messages);
     setMessages(thread.messages);
-    // The page is sent ready to read, so a shopper can type before it is interactive. Keep that text.
-    setInput(thread.draft || typedEarly);
+    // Text entered before hydration belongs only to the first restored prompt.
+    setInput(thread.draft || (firstRestore ? typedEarly : ""));
     setDirectCartMessage(null);
   }, [endDiscoveryVisit, setMessages, typedEarly]);
 
