@@ -250,6 +250,8 @@ export async function handleProductTools(name: string, args: any, _cookie: strin
     }
 
     // Resolve public store/location metadata before fetching a bounded product set.
+    let unavailable = false;
+    let searchLimitReached = false;
     const storeDataPromises = stores.map(async (storeConfig) => {
       try {
         const { store, adapter } = await resolveAdapter(storeConfig.id, customConfig);
@@ -277,6 +279,8 @@ export async function handleProductTools(name: string, args: any, _cookie: strin
           const page = await adapter.searchProducts({ store, countryCode: selectedCountry.code, limit: pageSize, skip });
           matched.push(...page.filter((product) => productMatchesDiscoveryQuery(product, discovery.query)));
           if (page.length < pageSize) break;
+          // A full last page does not prove that the catalogue ends here.
+          if (discovery.query && skip + pageSize >= 1000 && matched.length < discovery.limit) searchLimitReached = true;
         }
         // Display-only product shape for the TuffUI card
         const products = matched
@@ -294,6 +298,7 @@ export async function handleProductTools(name: string, args: any, _cookie: strin
           products,
         };
       } catch (error) {
+        unavailable = true;
         console.error('[Marketplace discovery source failed]', { sourceId: storeConfig.id, errorName: error instanceof Error ? error.name : 'UnknownError' });
         return null;
       }
@@ -303,6 +308,18 @@ export async function handleProductTools(name: string, args: any, _cookie: strin
       (storeData): storeData is NonNullable<typeof storeData> => storeData !== null
     );
 
+    // Only report no matches when the selected sources actually answered.
+    const coverage = [
+      unavailable ? 'Some catalogs could not be loaded. Try again later.' : '',
+      searchLimitReached ? 'The search reached the 1,000-item limit for a catalog.' : '',
+    ].filter(Boolean).join(' ');
+    const notice = coverage ? [
+      { type: 'text' as const, text: JSON.stringify({ incomplete: true, vertical, message: coverage }) },
+      await emptyResource('Search incomplete', coverage, discovery.query),
+    ] : [];
+    if (storesData.length === 0 && notice.length) {
+      return { jsonrpc: '2.0', result: { content: notice } };
+    }
     if (storesData.length === 0) {
       return {
         jsonrpc: '2.0',
@@ -355,7 +372,7 @@ export async function handleProductTools(name: string, args: any, _cookie: strin
     return {
       jsonrpc: '2.0',
       result: {
-        content: [uiResource],
+        content: [uiResource, ...notice],
       }
     };
   }
